@@ -1,0 +1,289 @@
+/* ═══════════════════════════════════════════════════════════════
+   Glass — 节点材质层（2026-11-27 重写：清透而非雾化）
+   ───────────────────────────────────────────────────────────────
+   为什么上一版「光晕 + 渐变」越加越脏（实拍计算样式诊断）：
+   ① 一条边被画 3~4 遍：着色 border + 1.5px 着色外环 + 顶/底两道内高光，
+      几条半透明线在 1px 内叠加，屏幕上成了一圈发虚的 2~3px 软边；
+   ② 半透明却没有可透的内容：节点底下只有点阵，无模糊时半透明 = 渗灰（奶雾）；
+      135° 白色扫光在白卡上不可见，只剩色带；
+   ③ 标题带染色渐变、控件半透明渐变，在白底上读作浑浊的灰蓝；
+   ④ 运行按钮/选中态带彩色辉光——那是「发光」，不是「通透」。
+   另：本层 !important 阴影的特异度高于 shadows.css 状态环，运行/错误/等待
+   节点的状态描边被整体抹掉（回归缺陷，本次一并修复）。
+
+   清透玻璃的做法——光学在边缘，不在填充：
+   · 一条边只画一次：渐变描边（上亮下暗的 1px 边，padding-box/border-box
+     双背景）= 玻璃的高光边，单线、像素对齐、不发虚；
+   · 填充近乎不透明，只保留极轻的凸面明暗（上亮下略暗）；
+   · 阴影中性、负扩散：贴地投影 + 柔和环境影，不出彩色辉光；
+   · 状态只用一根清晰的线表达（选中/运行 2px，错误/等待 1px）；
+   · 真正的半透明 + 背景模糊只留给浮在内容之上的外围层（工具条、菜单、
+     小地图，见 glass-chrome.css）——它们底下有内容可折射。
+
+   选择器用 `.react-flow .react-flow__node :is(...)`（0,3,0），稳定压过
+   canvas.css / shadows.css 的选中与状态规则；状态只改本层变量，不再
+   各写一套 box-shadow。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 材质变量：浅色「瓷白玻璃」── */
+.react-flow__node {
+  --nm-radius: 20px;
+  --nm-fill: linear-gradient(180deg, #ffffff 0%, #ffffff 45%, #f8fafc 100%);
+  --nm-rim-top: rgba(15, 23, 42, 0.07);
+  --nm-rim-bottom: rgba(15, 23, 42, 0.17);
+  --nm-spec: rgba(255, 255, 255, 0.95);
+  --nm-divider: rgba(15, 23, 42, 0.07);
+  --nm-header: linear-gradient(180deg, rgba(248, 250, 252, 0.9) 0%, rgba(255, 255, 255, 0) 100%);
+  --nm-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 2px 4px -1px rgba(15, 23, 42, 0.05),
+    0 12px 28px -10px rgba(15, 23, 42, 0.16);
+  --nm-shadow-raised:
+    0 1px 1px rgba(15, 23, 42, 0.05),
+    0 4px 8px -2px rgba(15, 23, 42, 0.07),
+    0 18px 36px -12px rgba(15, 23, 42, 0.22);
+  --nm-shadow-lifted:
+    0 2px 4px rgba(15, 23, 42, 0.06),
+    0 12px 20px -6px rgba(15, 23, 42, 0.12),
+    0 32px 56px -16px rgba(15, 23, 42, 0.28);
+  --nm-sunken: linear-gradient(180deg, #f5f7fa 0%, #fbfcfd 100%);
+  --nm-sunken-line: rgba(15, 23, 42, 0.08);
+  --nm-control-fill: linear-gradient(180deg, #f7f9fb 0%, #ffffff 100%);
+  --nm-control-inset: inset 0 1px 1px rgba(15, 23, 42, 0.05);
+  /* 选中描边：浅色用 --accent（浅色各配色已为对比度加深，蓝 #0878c9 对浅底 ≈4.3:1）。
+     accent-readable/accent-active 在浅色蓝被调成文字用深藏青（#05558f），作描边读作沉闷的深框。 */
+  --nm-select: var(--accent);
+}
+
+/* ── 材质变量：深色「烟晶玻璃」── */
+[data-theme='dark'] .react-flow__node {
+  --nm-fill: linear-gradient(180deg, #23272f 0%, #1c1f25 100%);
+  --nm-rim-top: rgba(255, 255, 255, 0.16);
+  --nm-rim-bottom: rgba(255, 255, 255, 0.05);
+  --nm-spec: rgba(255, 255, 255, 0.06);
+  --nm-divider: rgba(255, 255, 255, 0.07);
+  --nm-header: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 100%);
+  --nm-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.30),
+    0 4px 10px -2px rgba(0, 0, 0, 0.32),
+    0 18px 40px -14px rgba(0, 0, 0, 0.55);
+  --nm-shadow-raised:
+    0 1px 2px rgba(0, 0, 0, 0.34),
+    0 8px 16px -4px rgba(0, 0, 0, 0.38),
+    0 24px 48px -14px rgba(0, 0, 0, 0.62);
+  --nm-shadow-lifted:
+    0 2px 4px rgba(0, 0, 0, 0.36),
+    0 14px 24px -6px rgba(0, 0, 0, 0.42),
+    0 36px 64px -16px rgba(0, 0, 0, 0.70);
+  --nm-sunken: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.08) 100%);
+  --nm-sunken-line: rgba(255, 255, 255, 0.06);
+  --nm-control-fill: linear-gradient(180deg, #16191e 0%, #1a1d22 100%);
+  --nm-control-inset: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  --nm-select: var(--accent-readable);
+}
+
+/* ── 节点卡片 ──
+   状态变量默认值必须声明在卡片自身：自定义属性里的 var() 在声明元素上求值，
+   若放在外层 .react-flow__node，卡片上改 --nm-rim-bottom 不会生效。 */
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface) {
+  --node-accent-tint: var(--accent);
+  --nm-rim: linear-gradient(180deg, var(--nm-rim-top), var(--nm-rim-bottom));
+  --nm-ring: 0 0 0 0 transparent;
+  --nm-elevation: var(--nm-shadow);
+  border-radius: var(--nm-radius) !important;
+  border-color: transparent !important;
+  background:
+    var(--nm-fill) padding-box,
+    var(--nm-rim) border-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--nm-spec),
+    var(--nm-ring),
+    var(--nm-elevation) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+/* 悬停：只抬升阴影、描边略加深；填充不变（上一版「悬停更透」正是奶雾最重态） */
+.react-flow .react-flow__node:hover :is(.canvas-node-skin, .node-surface) {
+  --nm-elevation: var(--nm-shadow-raised);
+  --nm-rim-bottom: rgba(15, 23, 42, 0.22);
+}
+[data-theme='dark'] .react-flow .react-flow__node:hover :is(.canvas-node-skin, .node-surface) {
+  --nm-rim-top: rgba(255, 255, 255, 0.22);
+  --nm-rim-bottom: rgba(255, 255, 255, 0.07);
+}
+/* 拖拽：明显「拿起」——更深更远的投影 */
+.react-flow .react-flow__node.dragging :is(.canvas-node-skin, .node-surface) {
+  --nm-elevation: var(--nm-shadow-lifted);
+}
+
+/* 状态描边：一根清晰的线（描边换色 + 外侧 1px 同色 = 2px 实线），不加辉光。
+   顺序 = 优先级：等待 < 错误 < 运行 < 选中。 */
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface).node-pending-ring {
+  --nm-rim: linear-gradient(var(--warning-readable), var(--warning-readable));
+}
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface).node-error-ring {
+  --nm-rim: linear-gradient(var(--danger-readable), var(--danger-readable));
+}
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface).node-running-ring {
+  --nm-rim: linear-gradient(var(--info-readable), var(--info-readable));
+  --nm-ring: 0 0 0 1px var(--info-readable);
+}
+/* 运行态不整卡闪烁：AI 生图 / AI 视频 / 图片切片把 Tailwind animate-pulse 挂在卡片根上，
+   整张卡连同文字在 100%↔50% 透明度间循环——运行中的节点发虚发灰、读不清，且整卡
+   每帧重新合成。运行提示由清晰的蓝色描边 + 头部状态点脉冲（各节点保留）承担。 */
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface).node-running-ring.animate-pulse {
+  animation: none;
+}
+.react-flow .react-flow__node.selected :is(.canvas-node-skin, .node-surface),
+.react-flow .react-flow__node :is(.canvas-node-skin, .node-surface):is(.canvas-node-selected, .node-selected-ring) {
+  --nm-rim: linear-gradient(var(--nm-select), var(--nm-select));
+  --nm-ring: 0 0 0 1px var(--nm-select);
+  --nm-elevation: var(--nm-shadow-raised);
+}
+.react-flow .react-flow__node.selected.dragging :is(.canvas-node-skin, .node-surface) {
+  --nm-elevation: var(--nm-shadow-lifted);
+}
+
+/* ── 标题带：不染色，只留一道极轻的顶光与发丝分隔线 ──
+   圆角对齐卡片内径（20 - 1px 边 = 19px）：原 12/16px 头部圆角小于卡片，
+   头部底色在四角溢出卡片弧线，读作「角上脏了一块」。 */
+.react-flow .react-flow__node :is(.canvas-node-skin-header, .node-surface-header) {
+  background: var(--nm-header) !important;
+  border-bottom-color: var(--nm-divider) !important;
+  border-top-left-radius: calc(var(--nm-radius) - 1px) !important;
+  border-top-right-radius: calc(var(--nm-radius) - 1px) !important;
+  box-shadow: none !important;
+}
+/* 标题带内节点图标归强调色（分类色只留在引脚/状态点等功能小件上） */
+.react-flow__node :is(.canvas-node-skin-header, .node-surface-header) .canvas-node-accent {
+  color: var(--accent) !important;
+}
+
+/* ── 运行按钮：实底 + 顶部镜面高光；去掉彩色辉光，只留贴地投影 ── */
+.react-flow__node .node-run-button {
+  /* 强调色实底：底色与顶部镜面高光分开声明，前景统一取 --accent-on-solid
+     （暗色蓝/紫底为深字 #15181c，白字在 #0d99ff 上仅 2.99:1），随主题/强调色恒 ≥4.5:1。 */
+  background-color: var(--accent) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 82%, #000000) !important;
+  border-radius: 12px !important;
+  color: var(--accent-on-solid) !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 1px 2px rgba(15, 23, 42, 0.18),
+    0 2px 6px -2px color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, 0.3)) !important;
+  transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.react-flow__node .node-run-button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.react-flow__node .node-run-button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.20),
+    0 1px 1px rgba(15, 23, 42, 0.14) !important;
+}
+.react-flow__node .node-run-button:disabled {
+  filter: saturate(0.55) brightness(1.02);
+}
+
+/* ── 节点内控件：实底凹槽 ──
+   边框回到 --border-control（WCAG 1.4.11 ≥3:1；上一版混白到 ~2.2:1）。
+   实色单线本身就是清晰的；「凹进去」靠顶部内阴影 + 上暗下亮的底色。 */
+.react-flow__node :is(.admin-control, select.admin-control, input.admin-control, textarea.admin-control) {
+  border-radius: 10px !important;
+  background: var(--nm-control-fill) !important;
+  border: 1px solid var(--border-control) !important;
+  box-shadow: var(--nm-control-inset);
+}
+.react-flow__node :is(.admin-control, select.admin-control, input.admin-control, textarea.admin-control):focus-visible {
+  border-color: var(--accent) !important;
+  box-shadow: var(--nm-control-inset), 0 0 0 3px var(--accent-subtle);
+}
+.react-flow__node .node-control-button {
+  border-radius: 10px !important;
+}
+
+/* select 自绘细线箭头（原生箭头廉价感）：底色层 + 箭头图层 */
+.react-flow__node :is(select.admin-control, select.node-control-button) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px !important;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center / 10px 6px,
+    var(--nm-control-fill) !important;
+}
+[data-theme='dark'] .react-flow__node :is(select.admin-control, select.node-control-button) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center / 10px 6px,
+    var(--nm-control-fill) !important;
+}
+
+/* ── 高级设置展开条 / 面板：中性凹面，不染类色 ── */
+.react-flow__node .nf-disclosure {
+  border-radius: 10px;
+  background: var(--nm-sunken);
+  border: 1px solid var(--nm-sunken-line);
+  box-shadow: none;
+}
+.react-flow__node .nf-panel {
+  border-radius: 12px;
+  background: var(--nm-sunken);
+  border: 1px solid var(--nm-sunken-line);
+  box-shadow: none;
+}
+
+/* ── 节点头部减负：锁尺寸钮只在悬停 / 选中 / 键盘聚焦时出现（触屏常显） ── */
+.react-flow__node .node-lock-toggle {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.react-flow__node:hover .node-lock-toggle,
+.react-flow__node.selected .node-lock-toggle,
+.react-flow__node .node-lock-toggle:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .react-flow__node .node-lock-toggle { opacity: 1; }
+}
+
+/* ── 节点内的 overlay 语义底：还原实色，不开模糊 ──
+   节点内部的 .surface-overlay 是贴在节点内容上的标签/菜单（导演台 3D 视口角标、
+   右键菜单、切片提示等）。在节点里开背景模糊：3D 视口每帧都在变，其上的角标
+   每帧重算模糊；且全局浮层规则给的弹窗级大投影挂在小角标上读作脏。
+   回到 components.css 的实色底；需要投影的元素自带 shadow-* 工具类（shadows.css
+   以 !important 接管），这里只清掉全局浮层投影。 */
+.react-flow__node .surface-overlay {
+  background-color: var(--bg-overlay) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none;
+}
+
+/* ── 降级：高对比 / 降低透明度时回到纯实底与实线描边 ── */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .react-flow .react-flow__node :is(.canvas-node-skin, .node-surface) {
+    background: var(--bg-surface) !important;
+    border-color: var(--border-strong) !important;
+  }
+  .react-flow .react-flow__node :is(.canvas-node-skin-header, .node-surface-header) {
+    background: var(--bg-surface-2) !important;
+  }
+}
+
+/* ── 右键菜单面板分层：白盘贴画布底 → 发丝描边 + 深投影 ── */
+.canvas-context-menu {
+  border-color: color-mix(in srgb, var(--border-strong) 75%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    var(--shadow-overlay) !important;
+}
+[data-theme='dark'] .canvas-context-menu {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--shadow-overlay) !important;
+}

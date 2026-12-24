@@ -1,0 +1,76 @@
+/* Calm elevation policy: shadows clarify hierarchy without turning every control into a floating card.
+   Ring variables are always preserved in front of the forced shadow so Tailwind ring-* utilities
+   (selection rings, running-state rings) keep rendering instead of being silently wiped out. */
+.shadow,
+.shadow-sm,
+.shadow-md {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-card) !important;
+}
+
+.shadow-lg,
+.shadow-xl {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-elevated) !important;
+}
+
+.shadow-2xl {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-overlay) !important;
+}
+
+/* Color-specific Tailwind shadows must not reintroduce broad glows. */
+[class*="shadow-amber-"],
+[class*="shadow-blue-"],
+[class*="shadow-cyan-"],
+[class*="shadow-emerald-"],
+[class*="shadow-indigo-"],
+[class*="shadow-purple-"],
+[class*="shadow-rose-"],
+[class*="shadow-sky-"],
+[class*="shadow-teal-"],
+[class*="shadow-violet-"] {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-card) !important;
+}
+[class*="shadow-"] {
+  --tw-shadow-colored: initial;
+}
+
+/* Arbitrary shadow utilities must not bypass the restrained elevation scale. */
+[class*="shadow-["] {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-card) !important;
+}
+
+/* Keep focus visible through a compact ring rather than a diffuse glow. */
+.focus\:shadow-lg:focus,
+.focus-visible\:shadow-lg:focus-visible,
+.hover\:shadow-lg:hover,
+.hover\:shadow-xl:hover {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--shadow-elevated) !important;
+}
+
+/* Semantic node rings are intentionally the last elevation rule. Some nodes combine
+   a Tailwind shadow utility with a status ring; keep the ring instead of letting the
+   generic !important shadow policy flatten selected or runtime state. */
+:is(.canvas-node-skin.canvas-node-selected,
+    .canvas-node-skin.canvas-node-selected:hover,
+    .canvas-node-skin.canvas-node-selected:focus-visible) {
+  box-shadow: 0 0 0 2px var(--accent-readable), var(--shadow-card) !important;
+}
+
+:is(.node-selected-ring, .node-selected-ring:hover, .node-selected-ring:focus-visible) {
+  box-shadow: 0 0 0 2px var(--accent-readable), var(--shadow-card) !important;
+}
+
+:is(.node-running-ring, .node-running-ring:hover, .node-running-ring:focus-visible) {
+  box-shadow: 0 0 0 2px var(--info-readable), var(--shadow-card) !important;
+}
+
+:is(.node-error-ring, .node-error-ring:hover, .node-error-ring:focus-visible) {
+  box-shadow: 0 0 0 1px var(--danger-readable), var(--shadow-card) !important;
+}
+
+:is(.node-pending-ring, .node-pending-ring:hover, .node-pending-ring:focus-visible) {
+  box-shadow: 0 0 0 1px var(--warning-readable), var(--shadow-card) !important;
+}
+
+:is(.node-skipped-ring, .node-skipped-ring:hover, .node-skipped-ring:focus-visible) {
+  box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-card) !important;
+}

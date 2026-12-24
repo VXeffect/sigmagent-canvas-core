@@ -1,0 +1,510 @@
+/* ═══════════════════════════════════════════════════════════════
+   Design Tokens — single source of truth for color/spacing/shadow.
+   Nothing else in the codebase may hardcode a color or magic number;
+   if you find yourself wanting to, add a token here first.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+
+/* 原生 <select> 弹层选项全局着色（2026-11-22 用户实拍根修）：
+   暗色主题下拉弹层出现"白底 + 继承的白字"不可读——旧规则只覆盖
+   .admin-control（canvas.css / components.css 两处），DevNode 的
+   .node-control-button 等大量控件漏网；且 Linux Chrome 弹层底色不一定
+   跟随 color-scheme。option 级样式在 Blink 弹层生效，随 data-theme
+   的 token 自动翻转明暗，一处规则全站收口。 */
+select option {
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+
+:root,
+[data-theme="dark"] {
+  /* ── Surface hierarchy: 6 levels, each lighter than the previous ──
+     base is the workspace canvas; overlay is the heaviest (modals). */
+  /* Professional dark workspace: canvas, chrome, raised surfaces. */
+  --bg-base:       #14171b;
+  --bg-surface:    #191c21;
+  --bg-surface-2:  #1f242b;
+  --bg-surface-3:  #22272f; /* 图底分离中间阶（2026-11-25 导演台 rec#2）：desk 面板/时间轴凹面用，vs --bg-surface ≈1.47:1（原1.09 病灶） */
+  --bg-elevated:   #252b34;
+  --bg-overlay:    #2c333d;
+  --bg-glass:      rgba(25, 28, 33, 0.94);
+  --grid-dot:      rgba(148, 163, 184, 0.20); /*2026-11-27 用户令三调：0.42→0.30→0.20（点径2px保持）*/
+  --accent-swatch-blue:     #0d99ff;
+  --accent-swatch-purple:   #a78bfa;
+  --accent-swatch-gray:     #8a94a6;
+  --accent-swatch-obsidian: #d4a54a;
+  --accent-swatch-white:    #f3aeb9;
+
+  /* Interaction states stay subtle; color is reserved for selection. */
+  --bg-hover:      rgba(255, 255, 255, 0.035);
+  --bg-active:     rgba(255, 255, 255, 0.06);
+  --bg-selected:   rgba(13, 153, 255, 0.13);
+
+  --border-subtle: #2a3038;
+  --border-color:  #363e49;
+  --border-strong: #4a5563;
+  /* WCAG 1.4.11 Non-text Contrast（AA）：表单控件边框是「识别组件所必需」的
+     视觉线索——面板底色之间仅差 1.09:1（--bg-surface vs --bg-surface-2），
+     控件自身底色也几乎不可辨，故边框是唯一的边界标识，必须 ≥3:1。
+     实测 --border-color 仅 1.32~1.58:1。本 token 专供表单控件边框，
+     不复用 --border-color（后者有 107 处卡片/分隔线/节点壳用法，语义不同，
+     改它会重绘整个应用）。 */
+  --border-control: #737b86;
+  --border-focus:  rgba(77, 162, 255, 0.72);
+
+  --edge-stroke:    #94a3b8;
+  --edge-flow:      #63b3ed;
+
+  /* ── Text hierarchy: Figma dark gray with readable contrast. ── */
+  --text-primary:   #f2f5f8;
+  --text-secondary: #b8c1cc;
+  --text-muted:     #919ba7;
+  --text-inverse:   #15181c;
+
+  /* ── Desk micro type scale（2026-11-25 导演台美观战役 rec#1）：
+     导演台单文件 52×7px + 132×8px + 45×9px 亚可读下限整体抬升——
+     暗色小字光晕（halation）+ WCAG 按实际渲染尺寸判定对比，
+     10/11px 为下限。两仓同 token，调阶梯只改此处。 */
+  --desk-label: 10px;
+  --desk-micro: 11px;
+
+
+  /* ── Accent: default fresh blue（2026-11-27 用户令弃黑金 obsidian） ── */
+  --accent:         #0d99ff;
+  --accent-hover:   #36b5ff;
+  --accent-active:  #0878c9;
+  --accent-light:   #66c4ff;
+  --accent-readable: #7cc7ff;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #0d99ff;
+  --accent-gradient-end: #36b5ff;
+  --accent-subtle:  rgba(13, 153, 255, 0.16);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+
+  /* ── Semantic state palette ── */
+  --success:        #22c55e;
+  --success-readable: #4ade80;
+  --success-light:  #86efac;
+  --success-subtle: rgba(34, 197, 94, 0.14);
+  --warning:        #f59e0b;
+  --warning-readable: #fbbf24;
+  --warning-light:  #fcd34d;
+  --warning-subtle: rgba(245, 158, 11, 0.14);
+  --danger:         #ef4444;
+  --danger-readable: #f87171;
+  --danger-light:   #fca5a5;
+  --danger-subtle:  rgba(239, 68, 68, 0.14);
+  --info:           #0d99ff;
+  --info-readable:  #63b3ed;
+  --info-light:     #93c5fd;
+  --info-subtle:    rgba(13, 153, 255, 0.14);
+  --status-info: var(--info);
+  --status-warning: var(--warning);
+  --status-neutral: var(--text-muted);
+  --status-running: var(--accent);
+  --status-idle: var(--text-muted);
+
+  /* Node category accents derive from the active accent and semantic palette. */
+  --node-category-input:     color-mix(in srgb, var(--info) 70%, var(--accent) 30%);
+  --node-category-text:      var(--accent-light);
+  --node-category-image:     color-mix(in srgb, var(--success) 70%, var(--accent) 30%);
+  --node-category-video:     color-mix(in srgb, var(--info) 55%, var(--accent) 45%);
+  /* 2026-11-27 配色整治：warning（琥珀）与 accent（蓝）是互补色，互混出泥棕——
+     一律 warning 只与中性色混、accent 只与冷色/中性混，各分类保持可辨色相。 */
+  --node-category-audio:     color-mix(in srgb, var(--info) 55%, var(--success) 45%);
+  --node-category-ai:        color-mix(in srgb, var(--accent-light) 72%, var(--accent) 28%);
+  --node-category-document:  color-mix(in srgb, var(--warning) 70%, var(--text-secondary) 30%);
+  --node-category-execution: color-mix(in srgb, var(--success) 60%, var(--accent) 40%);
+  --node-category-asset:     color-mix(in srgb, var(--info) 55%, var(--accent) 45%);
+  --node-category-logic:     color-mix(in srgb, var(--info) 55%, var(--text-secondary) 45%);
+
+  --node-category-scene:     color-mix(in srgb, var(--accent) 60%, var(--text-secondary) 40%);
+  --node-category-render:    color-mix(in srgb, var(--text-secondary) 58%, var(--accent) 42%);
+  --node-category-dev:       color-mix(in srgb, var(--text-secondary) 58%, var(--accent) 42%);
+
+  /* Canvas chrome follows the active surface, semantic, and accent tokens. */
+  --edge-preview:            color-mix(in srgb, var(--border-strong) 78%, var(--accent) 22%);
+  --canvas-cut:              var(--danger);
+  /* 小地图节点块降存在感（2026-11-27 评审：实心大蓝块破相 → 半透明柔块） */
+  --canvas-minimap-node:     color-mix(in srgb, var(--node-category-asset) 42%, transparent);
+  --canvas-minimap-node-stroke: color-mix(in srgb, var(--node-category-asset) 38%, transparent);
+  --canvas-minimap-mask:     color-mix(in srgb, var(--bg-base) 90%, transparent);
+  --canvas-overlay:          color-mix(in srgb, var(--bg-overlay) 82%, transparent);
+  /* 浮层遮罩纱（2026-12-19）：抽屉/弹窗背后的「压暗」层，取代借 --bg-base 的白纱。 */
+  --scrim:                     color-mix(in srgb, #05070a 58%, transparent);
+  --canvas-overlay-text:     var(--text-secondary);
+  --media-stage:             var(--bg-base);
+  --media-overlay:           color-mix(in srgb, var(--bg-base) 72%, transparent);
+  --media-overlay-text:      var(--text-primary);
+  --director-viewport:       var(--bg-base);
+  --director-grid:           color-mix(in srgb, var(--border-strong) 70%, var(--accent) 30%);
+  --director-guide:          var(--accent-readable);
+  --director-gizmo:          var(--accent);
+  --director-curve:          var(--info);
+  --director-ik-active:      var(--danger);
+  --director-ik-chain:       var(--info);
+
+  /* Layered elevation（2026-11-27 玻璃质感升维）：多层环境投影制造厚重层次。 */
+  --shadow-card:     0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px rgba(0, 0, 0, 0.20);
+  --shadow-elevated: 0 2px 4px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.26);
+  --shadow-overlay:  0 4px 8px rgba(0, 0, 0, 0.32), 0 22px 48px rgba(0, 0, 0, 0.32);
+  --shadow-node:     0 1px 2px rgba(0, 0, 0, 0.22), 0 10px 24px rgba(0, 0, 0, 0.22), 0 30px 60px rgba(0, 0, 0, 0.16);
+  --shadow-focus:    0 0 0 2px var(--accent-subtle);
+  --shadow-glow:     none;
+
+  /* ── Spacing scale (4px base grid) ──
+     Every layout gap, margin, and padding must reference one of these.
+     If you need a value not on this scale, prove existing tokens cannot
+     express it before adding a new one. */
+  --space-0:  0;
+  --space-0-5: 2px;
+  --space-1:  4px;
+  --space-1-5: 6px;
+  --space-2:  8px;
+  --space-2-5: 10px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ── Breakpoint tokens (consumed by responsive.ts + CSS) ──
+     Canonical mobile/touch thresholds. CSS media queries MUST use these
+     exact values; the authoritative source is lib/responsive.ts exports.
+     --bp-mobile: 540px  — small mobile portrait
+     --bp-md:     767px  — mobile layout ceiling (max-width)
+     --bp-touch:  1024px — tablet / coarse pointer ceiling
+     --bp-landscape-compact: 600px max-height — landscape touch compact mode */
+
+  /* ── Font-size scale ── */
+  --text-2xs: 0.625rem; /* 10px — canvas dense-UI labels; kept distinct from --text-xs (12px) */
+  --text-xs:  0.75rem;
+  --text-sm:  0.875rem;
+  --text-base: 1rem;
+  --text-lg:  1.125rem;
+  --text-xl:  1.25rem;
+
+  /* ── Radius scale ── */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius:    8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+
+  /* ── Motion ── */
+  --transition:      0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  /* Figma-like light workspace: a cool gray canvas with near-white surfaces. */
+  --bg-base:       #f3f6fa;
+  --bg-surface:    #ffffff;
+  --bg-surface-2:  #f7f9fc;
+  --bg-surface-3:  #eef2f7; /* 图底分离中间阶·浅色（复审 critical 修）：较 surface-2 略深保持 inset 语义 */
+  --bg-elevated:   #ffffff;
+  --bg-overlay:    #fcfdff;
+  --bg-glass:      rgba(255, 255, 255, 0.94);
+  --grid-dot:      rgba(100, 116, 139, 0.18); /*2026-11-27 用户令三调：0.38→0.27→0.18（点径2px保持）*/
+  --accent-swatch-blue:     #0878c9;
+  --accent-swatch-purple:   #6d3fd1;
+  --accent-swatch-gray:     #526071;
+  --accent-swatch-obsidian: #9a6700;
+  --accent-swatch-white:    #b84b62;
+
+  --bg-hover:      color-mix(in srgb, var(--accent) 7%, transparent);
+  --bg-active:     color-mix(in srgb, var(--accent) 12%, transparent);
+  --bg-selected:   rgba(13, 153, 255, 0.14);
+
+  --border-subtle: #dbe3ec;
+  --border-color:  #c8d2de;
+  --border-strong: #aab8c8;
+  /* WCAG 1.4.11（AA）：同暗色主题——控件边界是唯一识别线索，须 ≥3:1。
+     实测 --border-color 仅 1.45~1.53:1 → 本 token 提至 3.41~3.60:1。 */
+  --border-control: #7e8894;
+  --border-focus:  var(--accent-readable);
+  --edge-stroke:    #64748b;
+  --edge-flow:      #0878c9;
+
+  --text-primary:   #243142;
+  --text-secondary: #566579;
+  --text-muted:     #5f6f82;
+  --text-inverse:   #ffffff;
+  /* 浅色下白纱遮罩等于把画布洗白（抽屉与背景无层次）：改中性暗纱，保留 blur。 */
+  --scrim:          color-mix(in srgb, #0f172a 30%, transparent);
+
+  --accent:         #0d99ff;
+  --accent-hover:   #0b8ee8;
+  --accent-active:  #0878c9;
+  --accent-light:   #4db5ff;
+  --accent-readable: #0878c9;
+  /* R-17：白字在亮蓝 #0d99ff 上 2.99 不达标；深字 5.95 达标，与暗色"饱和底配深字"同语言。 */
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #0878c9;
+  --accent-gradient-end: #066fb8;
+  --accent-subtle:  rgba(13, 153, 255, 0.12);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --gold:           #9a6700;
+  --gold-light:     #b77900;
+  --gold-deep:      #7a5100;
+  --gold-subtle:    rgba(154, 103, 0, 0.10);
+  --gold-border:    rgba(154, 103, 0, 0.28);
+  --gold-glow:      rgba(154, 103, 0, 0.16);
+  --gold-text-shadow: none;
+
+  --success:        #0b8f4d;
+  /* WCAG 1.4.3（AA）：-readable 变体在 -subtle 底色上必须 ≥4.5:1。
+     原 #087a43 实测 4.32:1（未达标）——「readable」名不副实。加深至 4.63:1。 */
+  --success-readable: #03753e;
+  --success-light:  #0b8f4d;
+  --success-subtle: rgba(11, 143, 77, 0.12);
+  /* 2026-11-27 用户令：warning 家族弃棕金（屎黄），改明亮琥珀；
+     readable 按 contrast 契约取 amber-800（4.5:1 底线），warning 取 amber-700（≥3:1 图标底线）。 */
+  --warning:        #b45309;
+  --warning-readable: #92400e;
+  --warning-light:  #92400e;
+  --warning-subtle: rgba(180, 83, 9, 0.12);
+  --danger:         #f24822;
+  /* WCAG 1.4.3（AA）：原 #c83316 实测 4.23:1，未达标 → 加深至 4.64:1。 */
+  --danger-readable: #c02b0e;
+  --danger-light:   #c83316;
+  --danger-subtle: rgba(242, 72, 34, 0.12);
+  --info:           #0878c9;
+  /* WCAG 1.4.3（AA）：原 #066fb8 实测 4.18:1，未达标 → 加深至 4.66:1。 */
+  --info-readable:  #0067b0;
+  --info-light:     #066fb8;
+  --info-subtle:    rgba(8, 120, 201, 0.12);
+  --status-info: var(--info-readable);
+  --status-warning: var(--warning-readable);
+  --status-neutral: var(--text-muted);
+  --status-running: var(--accent);
+  --status-idle: var(--text-muted);
+
+  /* Layered elevation（2026-11-27 玻璃质感升维）：多层环境投影制造厚重层次。 */
+  --shadow-card:     0 1px 2px rgba(15, 23, 42, 0.08), 0 6px 16px rgba(15, 23, 42, 0.08);
+  --shadow-elevated: 0 2px 4px rgba(15, 23, 42, 0.10), 0 12px 28px rgba(15, 23, 42, 0.12);
+  --shadow-overlay:  0 4px 8px rgba(15, 23, 42, 0.12), 0 22px 48px rgba(15, 23, 42, 0.16);
+  --shadow-node:     0 1px 2px rgba(15, 23, 42, 0.12), 0 10px 24px rgba(31, 41, 55, 0.16);
+  --shadow-focus:    0 0 0 2px var(--accent-readable);
+  --shadow-glow:     none;
+}
+
+/* Shared aliases keep workspace and control-plane surfaces on one
+   luminance ladder without duplicating light/dark color values. */
+:root {
+  --admin-bg:          var(--bg-base);
+  --admin-surface:     var(--bg-surface);
+  --admin-surface-2:   var(--bg-surface-2);
+  --admin-raised:      var(--bg-elevated);
+  --admin-overlay:     var(--bg-overlay);
+  --admin-line:        var(--border-color);
+  --admin-line-subtle: var(--border-subtle);
+  --admin-heading:     var(--text-primary);
+  --admin-body:        var(--text-secondary);
+  --admin-muted:       var(--text-muted);
+  --motion-admin:      180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-layout:     280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Accent style overrides — the switchable color scheme dimension.
+   These only remap the *accent/selection/focus* family (plus a few
+   semantic hints), never the surface hierarchy, so switching color
+   schemes keeps light/dark luminance intact while changing the hue.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Blue (default) — Figma blue, already defined on :root/dark/light above. */
+[data-accent="blue"] {
+  --accent:         #0d99ff;
+  --accent-hover:   #36b5ff;
+  --accent-active:  #0878c9;
+  --accent-light:   #66c4ff;
+  --accent-readable: #0d99ff;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #0d99ff;
+  --accent-gradient-end: #36b5ff;
+  --accent-subtle:  rgba(13, 153, 255, 0.14);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(77, 162, 255, 0.72);
+  --bg-selected:    rgba(13, 153, 255, 0.13);
+}
+
+/* Purple — calm violet, for a warmer premium tint. */
+[data-accent="purple"] {
+  --accent:         #8b5cf6;
+  --accent-hover:   #a78bfa;
+  --accent-active:  #7c3aed;
+  --accent-light:   #c4b5fd;
+  --accent-readable: #8b5cf6;
+  /* 4.5:1 AA：#15181c 在 #8b5cf6 上仅 4.21（未达标），压深到近黑 4.60 */
+  --accent-on-solid: #0b0d10;
+  --accent-gradient-start: #8b5cf6;
+  --accent-gradient-end: #7c3aed;
+  --accent-subtle:  rgba(139, 92, 246, 0.16);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(167, 139, 250, 0.72);
+  --bg-selected:    rgba(139, 92, 246, 0.15);
+}
+
+/* Gray — neutral graphite, monochrome emphasis for a sober editor. */
+[data-accent="gray"] {
+  --accent:         #8a94a6;
+  --accent-hover:   #a3adbf;
+  --accent-active:  #6b7486;
+  --accent-light:   #c6cdd9;
+  --accent-readable: #526071;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #8a94a6;
+  --accent-gradient-end: #a3adbf;
+  --accent-subtle:  rgba(138, 148, 166, 0.16);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(163, 173, 191, 0.72);
+  --bg-selected:    rgba(138, 148, 166, 0.16);
+}
+
+/* Obsidian — premium black with an amber-gold accent. */
+[data-accent="obsidian"] {
+  --accent:         #d4a54a;
+  --accent-hover:   #f5d58b;
+  --accent-active:  #b8860b;
+  --accent-light:   #f0d9a8;
+  --accent-readable: #d4a54a;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #d4a54a;
+  --accent-gradient-end: #b8860b;
+  --accent-subtle:  rgba(212, 165, 74, 0.16);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(212, 165, 74, 0.72);
+  --bg-selected:    rgba(212, 165, 74, 0.15);
+}
+
+/* White — crisp rose-pink accent for a clean light-on-white look. */
+[data-accent="white"] {
+  --accent:         #f3aeb9;
+  --accent-hover:   #ffc4cf;
+  --accent-active:  #d98496;
+  --accent-light:   #ffd5dc;
+  --accent-readable: #b84b62;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #d98496;
+  --accent-gradient-end: #d98496;
+  --accent-subtle:  rgba(243, 174, 185, 0.18);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(224, 125, 145, 0.72);
+  --bg-selected:    rgba(243, 174, 185, 0.16);
+}
+
+
+[data-theme="dark"][data-accent="purple"] {
+  --accent:         #a78bfa;
+  --accent-hover:   #b9a3ff;
+  --accent-active:  #8b5cf6;
+  --accent-light:   #c4b5fd;
+  --accent-readable: #c4b5fd;
+  --accent-on-solid: #15181c;
+  --accent-gradient-start: #a78bfa;
+  --accent-gradient-end: #b9a3ff;
+  --accent-subtle:  rgba(167, 139, 250, 0.16);
+  --accent-gradient: linear-gradient(135deg, var(--accent-gradient-start) 0%, var(--accent-gradient-end) 100%);
+  --border-focus:   rgba(196, 181, 253, 0.72);
+  --bg-selected:    rgba(167, 139, 250, 0.15);
+}
+
+[data-theme="dark"][data-accent="gray"] {
+  --accent-readable: #d1d5db;
+  --accent-on-solid: #15181c;
+}
+
+[data-theme="dark"][data-accent="white"] {
+  --accent-gradient-start: #f3aeb9;
+  --accent-gradient-end: #d98496;
+  --accent-readable: #f9c3cc;
+  --accent-on-solid: #15181c;
+}
+
+[data-theme="dark"][data-accent="blue"] {
+  --accent-readable: #7cc7ff;
+  --accent-on-solid: #15181c;
+}
+
+[data-theme="dark"][data-accent="purple"] {
+  --accent-readable: #c4b5fd;
+}
+
+[data-theme="dark"][data-accent="white"] {
+  --accent-swatch-white: #f3aeb9;
+}
+
+[data-theme="light"][data-accent="white"] {
+  --accent:         #b84b62;
+  --accent-hover:   #a83e55;
+  --accent-active:  #8f3045;
+  --accent-light:   #b84b62;
+  --accent-readable: #8f3045;
+  --accent-on-solid: #ffffff;
+  --accent-gradient-start: #b84b62;
+  --accent-gradient-end: #8f3045;
+  --accent-subtle:  rgba(184, 75, 98, 0.11);
+  --border-focus:   var(--accent-readable);
+  --bg-selected:    rgba(184, 75, 98, 0.11);
+}
+[data-theme="light"][data-accent="blue"] {
+  --accent:         #0878c9;
+  --accent-hover:   #066fb8;
+  --accent-active:  #05558f;
+  --accent-light:   #0878c9;
+  --accent-readable: #05558f;
+  --accent-on-solid: #ffffff;
+  --accent-gradient-start: #0878c9;
+  --accent-gradient-end: #05558f;
+  --accent-subtle:  rgba(13, 153, 255, 0.10);
+  --border-focus:   var(--accent-readable);
+  --bg-selected:    rgba(13, 153, 255, 0.11);
+}
+[data-theme="light"][data-accent="purple"] {
+  --accent:         #6d3fd1;
+  --accent-hover:   #5b2eb8;
+  --accent-active:  #4c239a;
+  --accent-light:   #6d3fd1;
+  --accent-readable: #4c239a;
+  --accent-on-solid: #ffffff;
+  --accent-gradient-start: #6d3fd1;
+  --accent-gradient-end: #4c239a;
+  --accent-subtle:  rgba(109, 63, 209, 0.11);
+  --border-focus:   var(--accent-readable);
+  --bg-selected:    rgba(109, 63, 209, 0.11);
+}
+[data-theme="light"][data-accent="gray"] {
+  --accent:         #526071;
+  --accent-hover:   #445264;
+  --accent-active:  #394553;
+  --accent-light:   #526071;
+  --accent-readable: #394553;
+  --accent-on-solid: #ffffff;
+  --accent-gradient-start: #526071;
+  --accent-gradient-end: #394553;
+  --accent-subtle:  rgba(82, 96, 113, 0.11);
+  --border-focus:   var(--accent-readable);
+  --bg-selected:    rgba(82, 96, 113, 0.11);
+}
+[data-theme="light"][data-accent="obsidian"] {
+  --accent:         #9a6700;
+  --accent-hover:   #805400;
+  --accent-active:  #694500;
+  --accent-light:   #9a6700;
+  --accent-readable: #694500;
+  --accent-on-solid: #ffffff;
+  --accent-gradient-start: #9a6700;
+  --accent-gradient-end: #694500;
+  --accent-subtle:  rgba(154, 103, 0, 0.10);
+  --border-focus:   var(--accent-readable);
+  --bg-selected:    rgba(154, 103, 0, 0.10);
+}
+
+[data-accent] { --edge-flow: var(--accent); }
+

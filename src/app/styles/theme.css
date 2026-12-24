@@ -1,0 +1,273 @@
+/* ═══════════════════════════════════════════════════════════════
+   Theme adapter — maps legacy Tailwind classes to design tokens.
+   This file exists because the codebase has 1300+ usages of
+   `bg-slate-*` / `text-slate-*` / `border-slate-*` written
+   before the design system existed. Rather than rewriting all
+   components at once, we map them to tokens.css. Components should prefer the
+   semantic classes in components.css for new code.
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer base {
+  /* ═══ Dark mode: slate → surface hierarchy ═══ */
+  .bg-slate-950 { background-color: var(--bg-base) !important; }
+  .bg-slate-900,
+  .bg-slate-900\/80,
+  .bg-slate-900\/90,
+  .bg-slate-900\/95,
+  .bg-slate-900\/98 { background-color: var(--bg-surface) !important; }
+  .bg-slate-900\/60 { background-color: var(--bg-glass) !important; }
+  .bg-slate-800 { background-color: var(--bg-elevated) !important; }
+  .bg-slate-800\/30 { background-color: var(--bg-surface-2) !important; }
+  .bg-slate-800\/50,
+  .bg-slate-800\/60,
+  .bg-slate-800\/70,
+  .bg-slate-800\/80,
+  .bg-slate-800\/90,
+  .bg-slate-800\/95,
+  .bg-slate-800\/98 { background-color: var(--bg-glass) !important; }
+  .bg-slate-700 { background-color: var(--bg-overlay) !important; }
+  .bg-slate-700\/40 { background-color: var(--bg-surface-2) !important; }
+  .bg-slate-700\/50,
+  .bg-slate-700\/60,
+  .bg-slate-700\/70 { background-color: var(--bg-elevated) !important; }
+
+  /* gray backgrounds → the same surface hierarchy */
+  .bg-gray-50 { background-color: var(--bg-base) !important; }
+  .bg-gray-100 { background-color: var(--bg-surface-2) !important; }
+  .bg-gray-200 { background-color: var(--bg-elevated) !important; }
+  .bg-gray-800 { background-color: var(--bg-elevated) !important; }
+  .bg-gray-900 { background-color: var(--bg-surface) !important; }
+
+  /* slate text → text hierarchy */
+  .text-slate-100,
+  .text-slate-200 { color: var(--text-primary) !important; }
+  .text-slate-300,
+  .text-slate-400 { color: var(--text-secondary) !important; }
+  .text-slate-500,
+  .text-slate-600 { color: var(--text-muted) !important; }
+  .text-slate-700\/50 { color: var(--border-strong) !important; }
+
+  /* gray text → the same hierarchy as slate text */
+  .text-gray-300,
+  .text-gray-400 { color: var(--text-secondary) !important; }
+  .text-gray-500,
+  .text-gray-600 { color: var(--text-muted) !important; }
+  .text-gray-700,
+  .text-gray-800,
+  .text-gray-900 { color: var(--text-primary) !important; }
+
+  /* slate borders → border hierarchy */
+  .border-slate-600\/40,
+  .border-slate-700\/40,
+  .border-slate-700\/50,
+  .border-slate-700\/60,
+  .border-slate-700\/70,
+  .border-slate-700\/80 { border-color: var(--border-color) !important; }
+  .border-slate-700 { border-color: var(--border-color) !important; }
+  .border-slate-800,
+  .border-slate-800\/40,
+  .border-slate-800\/50,
+  .border-slate-800\/60,
+  .border-slate-800\/70 { border-color: var(--border-subtle) !important; }
+  .border-slate-700\/20 { border-color: var(--border-subtle) !important; }
+
+  /* hover states */
+  .hover\:bg-slate-800\/50:hover,
+  .hover\:bg-slate-800\/30:hover,
+  .hover\:bg-slate-800\/60:hover,
+  .hover\:bg-slate-700:hover,
+  .hover\:bg-slate-700\/50:hover { background-color: var(--bg-hover) !important; }
+  .hover\:text-slate-300:hover,
+  .hover\:text-slate-200:hover,
+  .hover\:text-slate-100:hover { color: var(--text-primary) !important; }
+  .hover\:border-slate-600:hover { border-color: var(--border-strong) !important; }
+
+  /* ═══ Light mode overrides: slate → surface hierarchy (light) ═══ */
+  [data-theme="light"] .bg-slate-100,
+  [data-theme="light"] .bg-slate-100\/80,
+  [data-theme="light"] .bg-slate-100\/60 { background-color: var(--bg-selected) !important; }
+  [data-theme="light"] .bg-slate-50,
+  [data-theme="light"] .bg-slate-200,
+  [data-theme="light"] .bg-gray-100,
+  [data-theme="light"] .bg-gray-200 { background-color: var(--bg-surface-2) !important; }
+  [data-theme="light"] .bg-slate-200\/50 { background-color: var(--bg-hover) !important; }
+  [data-theme="light"] .bg-white\/98,
+  [data-theme="light"] .bg-white\/95,
+  [data-theme="light"] .bg-white\/90,
+  [data-theme="light"] .bg-white\/80 { background-color: var(--bg-glass) !important; }
+  [data-theme="light"] .border-slate-200,
+  [data-theme="light"] .border-slate-200\/60,
+  [data-theme="light"] .border-slate-200\/80,
+  [data-theme="light"] .border-slate-300 { border-color: var(--border-color) !important; }
+  [data-theme="light"] .border-slate-800\/50 { border-color: var(--border-color) !important; }
+  [data-theme="light"] .text-slate-800,
+  [data-theme="light"] .text-slate-900 { color: var(--text-primary) !important; }
+  [data-theme="light"] .text-slate-700,
+  [data-theme="light"] .text-gray-700,
+  [data-theme="light"] .text-slate-600 { color: var(--text-secondary) !important; }
+  [data-theme="light"] .hover\:bg-slate-100:hover,
+  [data-theme="light"] .hover\:bg-slate-200:hover,
+  [data-theme="light"] .hover\:bg-gray-100:hover,
+  [data-theme="light"] .hover\:bg-slate-50:hover { background-color: var(--bg-hover) !important; }
+  [data-theme="light"] .hover\:text-slate-700:hover { color: var(--text-primary) !important; }
+
+  .text-teal-200,
+  .text-teal-300,
+  .text-teal-400,
+  .text-teal-500,
+  .text-teal-600 { color: var(--accent-readable) !important; }
+  .bg-teal-500\/5,
+  .bg-teal-500\/10,
+  .bg-teal-500\/15,
+  .bg-teal-500\/20,
+  .bg-teal-500\/30,
+  .bg-teal-50 { background: var(--accent-subtle) !important; }
+  .border-teal-500\/20,
+  .border-teal-500\/30,
+  .border-teal-500\/40,
+  .border-teal-400 { border-color: var(--border-focus) !important; }
+  .hover\:text-teal-300:hover,
+  .hover\:text-teal-400:hover,
+  .hover\:text-teal-600:hover { color: var(--accent-readable) !important; }
+  .hover\:border-teal-400:hover,
+  .hover\:border-teal-500\/40:hover { border-color: var(--border-focus) !important; }
+  .hover\:bg-teal-500\/10:hover { background: var(--accent-subtle) !important; }
+  .hover\:bg-teal-500\/30:hover { background: var(--accent-subtle) !important; }
+
+  /* Semantic status colors keep legacy Tailwind classes on the same palette. */
+  .text-blue-300,
+  .text-blue-400,
+  .text-blue-500 { color: var(--info-readable) !important; }
+  .bg-blue-500\/10,
+  .bg-blue-500\/15,
+  .bg-blue-500\/20 { background: var(--info-subtle) !important; }
+  .border-blue-400,
+  .border-blue-500\/30 { border-color: var(--border-focus) !important; }
+
+  .text-amber-200,
+  .text-amber-300,
+  .text-amber-400,
+  .text-amber-500 { color: var(--warning-readable) !important; }
+  .bg-amber-400,
+  .bg-amber-500 { background: var(--warning) !important; }
+  .bg-amber-500\/10,
+  .bg-amber-500\/15,
+  .bg-amber-500\/20,
+  .bg-amber-500\/30 { background: var(--warning-subtle) !important; }
+  .border-amber-500\/30,
+  .border-amber-500\/40 { border-color: color-mix(in srgb, var(--warning) 42%, transparent) !important; }
+
+  .text-rose-200,
+  .text-rose-300,
+  .text-rose-400,
+  .text-rose-500 { color: var(--danger-readable) !important; }
+  .bg-rose-500\/10,
+  .bg-rose-500\/15,
+  .bg-rose-500\/20,
+  .bg-rose-500\/30 { background: var(--danger-subtle) !important; }
+  .border-rose-500\/30,
+  .border-rose-500\/40 { border-color: color-mix(in srgb, var(--danger) 42%, transparent) !important; }
+
+  .text-emerald-300,
+  .text-emerald-400,
+  .text-emerald-500 { color: var(--success-readable) !important; }
+  .bg-emerald-400,
+  .bg-emerald-500 { background: var(--success) !important; }
+  .bg-emerald-500\/10,
+  .bg-emerald-500\/15,
+  .bg-emerald-500\/20 { background: var(--success-subtle) !important; }
+  .border-emerald-500\/30 { border-color: color-mix(in srgb, var(--success) 42%, transparent) !important; }
+
+  .hover\:text-blue-300:hover,
+  .hover\:text-blue-400:hover { color: var(--info-readable) !important; }
+  .hover\:text-amber-300:hover,
+  .hover\:text-amber-400:hover { color: var(--warning-readable) !important; }
+  .hover\:text-rose-400:hover,
+  .hover\:text-rose-500:hover { color: var(--danger-readable) !important; }
+  .hover\:text-emerald-400:hover { color: var(--success-readable) !important; }
+  .hover\:bg-rose-500\/10:hover { background: var(--danger-subtle) !important; }
+  .hover\:bg-amber-500\/10:hover { background: var(--warning-subtle) !important; }
+  .text-sky-300,
+  .text-sky-400,
+  .text-cyan-300,
+  .text-cyan-400 { color: var(--info-readable) !important; }
+  .bg-sky-500\/10,
+  .bg-sky-500\/15,
+  .bg-sky-500\/20,
+  .bg-cyan-500\/10,
+  .bg-cyan-500\/15,
+  .bg-cyan-500\/20 { background: var(--info-subtle) !important; }
+  .border-sky-500\/30,
+  .border-cyan-500\/30 { border-color: var(--border-focus) !important; }
+  .hover\:text-sky-300:hover,
+  .hover\:text-cyan-300:hover { color: var(--info-readable) !important; }
+  .hover\:bg-sky-500\/10:hover,
+  .hover\:bg-cyan-500\/10:hover { background: var(--info-subtle) !important; }
+
+
+  .text-violet-300,
+  .text-violet-400,
+  .text-violet-500,
+  .text-indigo-300,
+  .text-indigo-400,
+  .text-indigo-500 { color: var(--accent-readable) !important; }
+  .bg-violet-500\/10,
+  .bg-violet-500\/15,
+  .bg-violet-500\/20,
+  .bg-indigo-500\/10,
+  .bg-indigo-500\/15,
+  .bg-indigo-500\/20 { background: var(--accent-subtle) !important; }
+  .border-violet-400,
+  .border-violet-500\/30,
+  .border-indigo-400,
+  .border-indigo-500\/30 { border-color: var(--border-focus) !important; }
+
+  .hover\:text-violet-300:hover,
+  .hover\:text-violet-400:hover,
+  .hover\:text-indigo-300:hover,
+  .hover\:text-indigo-400:hover { color: var(--accent-readable) !important; }
+  .hover\:bg-violet-500\/10:hover,
+  .hover\:bg-indigo-500\/10:hover { background: var(--accent-subtle) !important; }
+  .text-red-300,
+  .text-red-400,
+  .text-red-500 { color: var(--danger-readable) !important; }
+  .bg-red-400,
+  .bg-red-500 { background: var(--danger) !important; }
+  .bg-red-500\/10,
+  .bg-red-500\/20 { background: var(--danger-subtle) !important; }
+  .border-red-400\/50,
+  .border-red-500\/30,
+  .border-red-500\/40 { border-color: color-mix(in srgb, var(--danger) 42%, transparent) !important; }
+
+  .text-orange-300,
+  .text-orange-400,
+  .text-orange-500 { color: var(--warning-readable) !important; }
+  .bg-orange-500\/20,
+  .bg-orange-500\/30 { background: var(--warning-subtle) !important; }
+  .border-orange-500\/40 { border-color: color-mix(in srgb, var(--warning) 42%, transparent) !important; }
+
+  .hover\:text-red-300:hover,
+  .hover\:text-red-400:hover { color: var(--danger-readable) !important; }
+  .hover\:bg-red-500\/10:hover { background: var(--danger-subtle) !important; }
+  .hover\:text-orange-300:hover { color: var(--warning-readable) !important; }
+  .hover\:bg-orange-500\/30:hover { background: var(--warning-subtle) !important; }
+  /* Compatibility tokens for ordinary legacy controls that still use the
+     middle slate scale. Keep these mappings semantic so light/dark themes
+     and accent changes never depend on Tailwind's fixed slate palette. */
+  .bg-slate-400 { background-color: var(--border-strong) !important; }
+  .bg-slate-500 { background-color: var(--bg-overlay) !important; }
+  .bg-slate-400\/10 { background-color: color-mix(in srgb, var(--border-strong) 10%, transparent) !important; }
+  .bg-slate-400\/20 { background-color: color-mix(in srgb, var(--border-strong) 20%, transparent) !important; }
+  .bg-slate-400\/50 { background-color: color-mix(in srgb, var(--border-strong) 50%, transparent) !important; }
+  .bg-slate-500\/10 { background-color: color-mix(in srgb, var(--bg-overlay) 10%, transparent) !important; }
+  .bg-slate-500\/15 { background-color: color-mix(in srgb, var(--bg-overlay) 15%, transparent) !important; }
+  .bg-slate-500\/20 { background-color: color-mix(in srgb, var(--bg-overlay) 20%, transparent) !important; }
+  .bg-slate-500\/25 { background-color: color-mix(in srgb, var(--bg-overlay) 25%, transparent) !important; }
+  .bg-slate-500\/35 { background-color: color-mix(in srgb, var(--bg-overlay) 35%, transparent) !important; }
+  .bg-slate-500\/40 { background-color: color-mix(in srgb, var(--bg-overlay) 40%, transparent) !important; }
+  .bg-slate-500\/50 { background-color: color-mix(in srgb, var(--bg-overlay) 50%, transparent) !important; }
+  .text-slate-950 { color: var(--text-inverse) !important; }
+  .ring-slate-300 { --tw-ring-color: var(--border-color) !important; }
+  .ring-slate-400 { --tw-ring-color: var(--border-strong) !important; }
+  .ring-slate-400\/70 { --tw-ring-color: color-mix(in srgb, var(--border-strong) 70%, transparent) !important; }
+}

@@ -1,0 +1,264 @@
+/* ═══════════════════════════════════════════════════════════════
+   node-form.css — 节点参数表单控件（极简参数面板）
+   只定义 nf-* 结构类；颜色一律取 token，对比度受
+   contrast.contract / controlBorderContrast.contract 约束：
+   文字 ≥4.5:1，控件边界用 --border-control（≥3:1），焦点态保留可见指示。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 输入框（文本 / 数字 / 下拉 / 文本域）────────────────────────── */
+.nf-input {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: var(--desk-micro);
+  line-height: 1.45;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.nf-input::placeholder { color: var(--text-muted); }
+.nf-input:hover { border-color: var(--border-strong); }
+.nf-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-focus);
+}
+textarea.nf-input { min-height: 60px; padding: 6px 8px; resize: vertical; }
+select.nf-input {
+  appearance: none;
+  padding-right: 26px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23919ba7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+.nf-input option { background-color: var(--bg-elevated); color: var(--text-primary); }
+
+/* ── 分段选择器（枚举型核心参数）────────────────────────────────── */
+.nf-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-2);
+}
+.nf-segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--desk-micro);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.nf-segment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.nf-segment:has(input:checked) { background-color: var(--accent-subtle); color: var(--text-primary); font-weight: 600; }
+.nf-segment:has(input:hover) { color: var(--text-primary); }
+.nf-segment:has(input:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.nf-segment:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.nf-segment-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 开关（布尔参数）───────────────────────────────────────────── */
+.nf-switch-row { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.nf-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-control);
+  background-color: var(--bg-surface-3);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.nf-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background-color: var(--text-secondary);
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+.nf-switch:checked { background-color: var(--accent); border-color: var(--accent); }
+.nf-switch:checked::after { transform: translateX(12px); background-color: var(--text-inverse); }
+.nf-switch:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.nf-switch:disabled { opacity: 0.5; cursor: not-allowed; }
+.nf-switch-label { font-size: var(--desk-micro); color: var(--text-secondary); user-select: none; }
+
+/* ── 折叠行 / 折叠区 ────────────────────────────────────────────── */
+.nf-advanced { display: flex; flex-direction: column; gap: 6px; }
+.nf-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--desk-micro);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.nf-disclosure:hover,
+.nf-disclosure-open { background-color: var(--bg-hover); color: var(--text-primary); }
+.nf-disclosure:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.nf-disclosure-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-count {
+  margin-left: auto;
+  font-size: var(--desk-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.nf-chevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: rotate(-45deg);
+  transition: transform var(--transition-fast);
+}
+.nf-chevron-open { transform: rotate(45deg); }
+.nf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-2);
+}
+.nf-panel-subtle {
+  margin-top: 2px;
+  border-style: dashed;
+  background-color: transparent;
+}
+
+/* ── 紧凑文件槽 ────────────────────────────────────────────────── */
+.nf-file { display: flex; flex-direction: column; gap: 4px; }
+.nf-file-target {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border-control);
+  background-color: var(--bg-surface-2);
+  color: var(--text-muted);
+  font-size: var(--desk-micro);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+.nf-file-target:hover { border-color: var(--accent); color: var(--text-primary); background-color: var(--bg-hover); }
+.nf-file-target[data-state="filled"],
+.nf-file-target[data-state="connected"] { border-style: solid; color: var(--text-primary); }
+.nf-file-target[data-state="connected"] { border-color: var(--accent); }
+.nf-file-target:has(input:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.nf-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.nf-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-3);
+}
+.nf-file-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+.nf-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-file-sub { font-size: var(--desk-label); color: var(--text-muted); }
+.nf-file-mark { flex: none; font-size: var(--desk-micro); color: var(--text-muted); }
+.nf-file-target[data-state="connected"] .nf-file-mark { color: var(--accent-light); }
+
+/* ── 滑杆（调优数值）───────────────────────────────────────────── */
+.nf-range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.nf-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--nf-fill, 0%), var(--bg-surface-3) var(--nf-fill, 0%));
+}
+.nf-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--nf-fill, 0%), var(--bg-surface-3) var(--nf-fill, 0%));
+}
+.nf-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background-color: var(--text-primary);
+}
+.nf-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background-color: var(--text-primary);
+}
+.nf-range:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 999px; }
+.nf-range-value {
+  flex: none;
+  min-width: 2.5em;
+  text-align: right;
+  font-size: var(--desk-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* ── 触屏：最小命中 40px（与 canvas.css 的节点控件触控口径一致）────── */
+@media (pointer: coarse) {
+  .nf-segment { min-height: 40px; }
+  .nf-disclosure { min-height: 40px; }
+  .nf-file-target { min-height: 44px; }
+  .nf-switch-row { min-height: 40px; }
+}
