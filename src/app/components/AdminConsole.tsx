@@ -1,2 +1,2 @@
-export { default } from '@sigmagent-app/app/components/AdminConsole.tsx';
-export * from '@sigmagent-app/app/components/AdminConsole.tsx';
+export { default } from '@sigmagent-app/app/components/AdminConsole';
+export * from '@sigmagent-app/app/components/AdminConsole';

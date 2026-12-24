@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/canvas/nodePresentation.ts';
+export * from '@sigmagent-app/app/canvas/nodePresentation';

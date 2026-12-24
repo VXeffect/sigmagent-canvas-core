@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/canvas/handleStyles.ts';
+export * from '@sigmagent-app/app/canvas/handleStyles';

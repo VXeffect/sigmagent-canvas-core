@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/contexts/I18nContext.tsx';
+export * from '@sigmagent-app/app/contexts/I18nContext';

@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/lib/api-base.ts';
+export * from '@sigmagent-app/app/lib/api-base';

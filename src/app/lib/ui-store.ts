@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/lib/ui-store.ts';
+export * from '@sigmagent-app/app/lib/ui-store';

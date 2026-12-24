@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/lib/i18n/ja.ts';
+export * from '@sigmagent-app/app/lib/i18n/ja';

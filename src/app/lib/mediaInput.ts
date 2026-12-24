@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/lib/mediaInput.ts';
+export * from '@sigmagent-app/app/lib/mediaInput';

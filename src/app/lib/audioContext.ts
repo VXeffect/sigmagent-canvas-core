@@ -1,1 +1,1 @@
-export * from '@sigmagent-app/app/lib/audioContext.ts';
+export * from '@sigmagent-app/app/lib/audioContext';
