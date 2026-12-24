@@ -22,6 +22,8 @@
 
 主仓中每个规范文件位置保留**最小 shim**（`.ts/.tsx` 为 `export { default } from '<rel>/<f>';` + `export * from '<rel>/<f>';` 或纯 `export *`；`.css` 为 `@import '<rel>/<f>';`），因此所有既有 import 不变。
 
+**源码断言测试约束的共享覆盖（9 个）**：部分既有契约测试用 `readFileSync` 直接读实现/CSS 源码文本断言，shim 会让这类测试失败；按最小可行替代，这 9 个文件在 `core-manifest.json:test_constrained_overrides` 登记，两主仓保留与 `src/<f>` **逐字节一致**的本地副本（不是 shim），由 `check_twin_drift.py` 校验字节一致。其余 73 个为 shim。
+
 `<rel>` 是从 shim 所在目录到本仓子模块 `src/` 的相对路径。两仓 tsconfig / Vite 需提供：
 1. `@sigmagent-app/*` → 本仓应用 `src/`（供桥接文件解析）；
 2. `frontend/tsconfig.json` 移除 `rootDir`（`noEmit: true`，子模块在 `frontend/src` 之外）。
