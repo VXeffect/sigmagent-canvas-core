@@ -197,5 +197,17 @@
   "vite-env.d.ts"
  ],
  "canonical_count": 82,
- "description": "双仓已收敛 React 画布单一真源（canonical = src/<f>，与 frontend/src 相对路径一致）"
+ "description": "双仓已收敛 React 画布单一真源（canonical = src/<f>，与 frontend/src 相对路径一致）",
+ "shim_count": 73,
+ "test_constrained_overrides": [
+  "app/canvas/AudioVisualizerPlayer.tsx",
+  "app/canvas/BvhViewer.tsx",
+  "app/canvas/lod.tsx",
+  "app/canvas/nodes/GroupNode.tsx",
+  "app/lib/store.ts",
+  "app/lib/useModalFocusTrap.ts",
+  "app/styles/components.css",
+  "app/styles/glass.css",
+  "app/styles/tokens.css"
+ ]
 }
