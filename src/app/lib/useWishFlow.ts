@@ -126,11 +126,15 @@ export function useWishFlow(): WishFlow {
     }
   }, [stopPolling])
 
-  const poll = useCallback((wishId: string, startedAt: number) => {
+  const poll = useCallback((wishId: string, startedAt: number, failCount = 0) => {
     timerRef.current = setTimeout(async () => {
       timerRef.current = null
       const reply = await wishGet(wishId)
       if (!mountedRef.current) return
+      // W2L-113u/C-112u-9：连续 5 拍网络失败立即提示，不再静默空转至 30min。
+      const fails = reply.ok ? 0 : failCount + 1
+      if (fails >= 5) setState((prev) => ({ ...prev, error: 'networkError' }))
+      else if (fails === 0 && stateRef.current.error === 'networkError') setState((prev) => ({ ...prev, error: null }))
       // cancel/reset 竞态：stopPolling 时本拍已在飞（timerRef 已先置 null），醒来时
       // 流程可能已离开执行态——不得续链空转 30 分钟，也不得用迟到终态覆盖 cancel
       // 写入的零扣款结果。取消网络失败恢复路径 phase 仍是 executing，不受影响。
@@ -148,7 +152,7 @@ export function useWishFlow(): WishFlow {
         setState((prev) => ({ ...prev, phase: 'failed', result: { error: 'poll_timeout' } }))
         return
       }
-      poll(wishId, startedAt)
+      poll(wishId, startedAt, fails)
     }, WISH_POLL_MS)
   }, [])
 
@@ -156,11 +160,14 @@ export function useWishFlow(): WishFlow {
    * 先规划后报价：建愿望的请求等不到计划时服务端如实回 planning，这里接着轮询——
    * 小管家出了计划服务端就落确认卡（status=awaiting_confirm）；说不清 / 做不了则直接终态。
    */
-  const pollPlan = useCallback((wishId: string, startedAt: number) => {
+  const pollPlan = useCallback((wishId: string, startedAt: number, failCount = 0) => {
     timerRef.current = setTimeout(async () => {
       timerRef.current = null
       const reply = await wishGet(wishId)
       if (!mountedRef.current) return
+      const fails = reply.ok ? 0 : failCount + 1
+      if (fails >= 5) setState((prev) => ({ ...prev, error: 'networkError' }))
+      else if (fails === 0 && stateRef.current.error === 'networkError') setState((prev) => ({ ...prev, error: null }))
       // 与 poll 同一的取消竞态闸门：规划拍醒来时流程必须仍在 planning。
       const flow = stateRef.current
       if (flow.wishId !== wishId || flow.phase !== 'planning') return
@@ -179,7 +186,7 @@ export function useWishFlow(): WishFlow {
         setState((prev) => ({ ...prev, phase: 'failed', result: { error: 'poll_timeout' } }))
         return
       }
-      pollPlan(wishId, startedAt)
+      pollPlan(wishId, startedAt, fails)
     }, WISH_PLAN_POLL_MS)
   }, [])
 
