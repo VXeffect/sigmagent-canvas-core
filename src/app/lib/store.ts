@@ -137,15 +137,19 @@ function normalizeProjectionUser(raw: Record<string, unknown> | null): User | nu
 async function applyProjection(projection: ElectronSessionProjection, auth: SigAuthBridge): Promise<void> {
   if (!projection || typeof projection.session_generation !== 'number') return
   if (projection.session_generation === lastProjectionGeneration) return
+  // C-112u-6：旧代次迟到投影不得覆盖已更新的会话状态
+  if (projection.session_generation < lastProjectionGeneration) return
+  const generation = sessionGeneration
   lastProjectionGeneration = projection.session_generation
   const user = normalizeProjectionUser(projection.user)
   if (!projection.logged_in || !projection.has_token) {
+    if (sessionGeneration !== generation) return
     useAuthStore.setState({ user: null, token: null, refreshToken: null, initialized: true, sessionBooted: true })
     return
   }
   let token = ''
   try { token = await auth.getAccessToken() } catch { /* main 未就绪，仅水合 user */ }
-  if (projection.session_generation !== lastProjectionGeneration) return
+  if (projection.session_generation !== lastProjectionGeneration || sessionGeneration !== generation) return
   useAuthStore.setState({
     user,
     token: token || null,
@@ -178,16 +182,19 @@ export const useAuthStore = create<AuthState>()(
         initPromise = (async () => {
           attachElectronProjection()
           const b = bridge()
-          if (b) {
-            try {
-              const projection = await b.getSessionState()
-              if (projection) await applyProjection(projection, b)
-            } catch { /* main 进程未就绪，保持未登录 */ }
+          if (!b) {
+            set({ initialized: true, sessionBooted: true })
+            return
           }
-          set({ initialized: true, ...(b ? {} : { sessionBooted: true }) })
+          try {
+            const projection = await b.getSessionState()
+            if (projection) await applyProjection(projection, b)
+            set({ initialized: true })
+          } catch {
+            // C-112u-6：主进程未就绪时不置 initialized:true，保留重试机会
+          }
         })()
-        await initPromise
-        initPromise = null
+        try { await initPromise } finally { initPromise = null }
       },
       login: (token, user, refreshToken) => {
         sessionGeneration += 1
