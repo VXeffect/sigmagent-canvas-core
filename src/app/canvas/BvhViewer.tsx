@@ -20,6 +20,8 @@ export default function BvhViewer({ url, className }: { url: string; className?:
   useEffect(() => {
     let disposed = false
     let stop = () => {}
+    let partialRenderer: { dispose(): void; domElement: HTMLCanvasElement } | null = null
+    let partialControls: { dispose: () => void } | null = null
     ;(async () => {
       try {
         const THREE = await import('three')
@@ -42,6 +44,7 @@ export default function BvhViewer({ url, className }: { url: string; className?:
         const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100)
         camera.position.set(2.2, 1.5, 3.0)
         const renderer = new THREE.WebGLRenderer({ antialias: true })
+        partialRenderer = renderer
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         host.appendChild(renderer.domElement)
 
@@ -84,6 +87,7 @@ export default function BvhViewer({ url, className }: { url: string; className?:
         action.play()
 
         const controls = new OrbitControls(camera, renderer.domElement)
+        partialControls = controls
         controls.target.set(0, 0.85, 0)
         controls.enableDamping = true
         controls.minDistance = 1
@@ -161,7 +165,15 @@ export default function BvhViewer({ url, className }: { url: string; className?:
           renderer.domElement.remove()
           playbackRef.current = null
         }
+        partialRenderer = null
+        partialControls = null
       } catch {
+        stop = () => {}
+        partialControls?.dispose()
+        partialControls = null
+        partialRenderer?.dispose()
+        partialRenderer?.domElement.remove()
+        partialRenderer = null
         if (!disposed) {
           setError(true)
           setLoading(false)
