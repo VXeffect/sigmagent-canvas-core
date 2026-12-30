@@ -19,7 +19,7 @@ import { useAuthStore } from './store'
  * 同源脱敏与去重，避免把额度浪费在重复崩溃上。
  */
 
-type ClientCrashKind = 'react-boundary' | 'node-boundary'
+type ClientCrashKind = 'react-boundary' | 'node-boundary' | 'global-error' | 'unhandled-rejection'
 
 interface ClientCrashInput {
   kind: ClientCrashKind
