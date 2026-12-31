@@ -46,7 +46,9 @@ export function isCanvasShortcutBlockedByModal(target: EventTarget | null = null
   return Boolean(document.querySelector('[aria-modal="true"]'))
 }
 
-function isDirectorDeskShortcutScope(target: EventTarget | null) {
+/** 鼠标或焦点位于导演台时，外层 React Flow / 画布快捷键一律让路。
+ *  两仓单一真源：替代 app/pages/Canvas.tsx 的本地 isDirectorDeskKeyboardScope。 */
+export function isDirectorDeskShortcutScope(target: EventTarget | null) {
   const element = target instanceof HTMLElement ? target : null
   return Boolean(element?.closest('[data-sig-director-desk]') || document.querySelector('[data-sig-director-desk]:hover'))
 }
