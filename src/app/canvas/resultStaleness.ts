@@ -10,10 +10,21 @@
  *    下游消费的产物没变，不算过期（上游节点自身会先标脏）。
  *  - 参数签名排除 RUNTIME_NODE_DATA_KEYS 与所有 `_` 前缀内部字段，
  *    避免执行产物回写自身造成假阳性。
+ *  - 资源 URL 上短时效签名 token（?token=… / ?expires=…）在签名计算前统一归一，
+ *    写入端与读取端共用同一口径，不再要求各仓手工包归一 map。
  *  - 不可序列化的 data（File/Blob 等）按"无法判定"处理，返回 null 不告警。
  */
 import type { Edge, Node } from '@xyflow/react'
 import { RUNTIME_NODE_DATA_KEYS } from './historySnapshot'
+import { stripCanvasResourceToken } from './canvasPersistedForm'
+
+/** 仅归一节点 data 中参与签名的资源 URL（outputUrl/assetUrl），返回浅拷贝。 */
+function normalizeSignatureData(data: Record<string, unknown>): Record<string, unknown> {
+  const normalized = { ...data }
+  if (typeof normalized.outputUrl === 'string') normalized.outputUrl = stripCanvasResourceToken(normalized.outputUrl)
+  if (typeof normalized.assetUrl === 'string') normalized.assetUrl = stripCanvasResourceToken(normalized.assetUrl)
+  return normalized
+}
 
 /** 稳定字符串化：对象键排序，保证同内容不同插入顺序得到同一签名。 */
 function stableStringify(value: unknown): string {
@@ -25,24 +36,26 @@ function stableStringify(value: unknown): string {
   return '{' + keys.map(key => JSON.stringify(key) + ':' + stableStringify(record[key])).join(',') + '}'
 }
 
-/** 上游节点对外的产物标识：任一产物字段变化（重跑、换资产）即视为下游过期。 */
+/** 上游节点对外的产物标识：任一产物字段变化（重跑、换资产）即视为下游过期；去签名 token。 */
 function outputIdentity(data: Record<string, unknown>): string {
+  const normalized = normalizeSignatureData(data)
   return stableStringify({
-    outputUrl: data.outputUrl ?? null,
-    outputText: data.outputText ?? null,
-    outputMime: data.outputMime ?? null,
-    outputSize: data.outputSize ?? null,
-    outputs: Array.isArray(data.outputs) ? data.outputs : null,
-    referenceOutput: data.referenceOutput ?? null,
-    videoOutput: data.videoOutput ?? null,
-    assetUrl: data.assetUrl ?? null,
+    outputUrl: normalized.outputUrl ?? null,
+    outputText: normalized.outputText ?? null,
+    outputMime: normalized.outputMime ?? null,
+    outputSize: normalized.outputSize ?? null,
+    outputs: Array.isArray(normalized.outputs) ? normalized.outputs : null,
+    referenceOutput: normalized.referenceOutput ?? null,
+    videoOutput: normalized.videoOutput ?? null,
+    assetUrl: normalized.assetUrl ?? null,
   })
 }
 
-/** 本节点用户参数签名：排除运行时字段与 `_` 内部字段。 */
+/** 本节点用户参数签名：排除运行时字段与 `_` 内部字段，并去资源签名 token。 */
 function ownParamsSignature(data: Record<string, unknown>): string {
+  const normalized = normalizeSignatureData(data)
   const kept: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(data)) {
+  for (const [key, value] of Object.entries(normalized)) {
     if (RUNTIME_NODE_DATA_KEYS.has(key) || key.startsWith('_')) continue
     kept[key] = value
   }
@@ -51,6 +64,8 @@ function ownParamsSignature(data: Record<string, unknown>): string {
 
 /**
  * 计算节点的结果签名。返回 null 表示无法判定（data 不可序列化），调用方不应告警。
+ * 内部对 nodeData 与上游 sourceData 的 outputUrl/assetUrl 去签名 token；三参签名不变，
+ * 写入端 buildNodeDoneDataPatch 与读取端 getNodeWarnings 直接共用即可。
  * @param nodeData  该节点当前的 data（执行完成写入时应传"补丁合并后"的 data）
  * @param nodeMap   node id → Node 查找表（上游 data 的来源）
  * @param incoming  该节点的入边
