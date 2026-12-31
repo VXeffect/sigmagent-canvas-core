@@ -31,36 +31,78 @@ export function getCollapsedAssetGridSize(assetCount: number) {
   }
 }
 
+function normalizeMime(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const mime = value.toLowerCase().split(';')[0].trim()
+  return mime || undefined
+}
+
+function outputTypeFromMime(value: unknown): string | undefined {
+  const mime = normalizeMime(value)
+  if (!mime) return undefined
+  if (mime === 'image/gif') return 'gif'
+  if (mime.startsWith('video/')) return 'video'
+  if (mime.startsWith('audio/')) return 'audio'
+  if (mime.startsWith('image/')) return 'image'
+  // Document MIME checks must precede the generic text/* branch (notably text/html).
+  if (mime === 'application/pdf' || mime === 'application/x-pdf' || mime === 'text/html' || mime === 'application/json' || mime.startsWith('application/vnd.') || mime.startsWith('application/msword') || mime.includes('word') || mime.includes('spreadsheet')) return 'document'
+  if (mime.startsWith('text/')) return 'text'
+  if (mime.includes('gltf') || mime.includes('glb') || mime.includes('model') || mime.includes('obj') || mime.includes('fbx') || mime.includes('blend') || mime === 'application/octet-stream') return 'model3d'
+  return undefined
+}
+
+function normalizeRuntimeOutputType(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const type = value.toLowerCase()
+  if (type.includes('video')) return 'video'
+  if (type.includes('audio')) return 'audio'
+  if (type.includes('model') || type.includes('3d') || type.includes('gltf') || type.includes('mesh') || type.includes('blend')) return 'model3d'
+  if (type.includes('document') || type.includes('pdf') || type.includes('html')) return 'document'
+  if (type.includes('text') || type.includes('caption') || type.includes('prompt')) return 'text'
+  if (type.includes('gif')) return 'gif'
+  if (type.includes('image') || type.includes('mask') || type.includes('foreground') || type.includes('background')) return 'image'
+  return undefined
+}
+
+function inferRuntimeOutputType(node: Node, sourceHandle?: string | null): string | undefined {
+  const types = (node.data as Record<string, unknown>)?._runtimeOutputTypes
+  if (!Array.isArray(types)) return undefined
+  const index = sourceHandle?.match(/^out-(\d+)$/)?.[1]
+  const value = types[index === undefined ? 0 : Number(index)]
+  return normalizeRuntimeOutputType(value)
+}
+
 /** 推断节点产出的资源类型
  *  assetInput 的 assetType 固定为 'image'，但实际产出取决于拖入的资产
- *  优先从 data.outputMime / assetName 推断，最后才回退到 def.assetType
+ *  依次取运行期动态引脚 → 命名出口(有值时) → 节点定义输出引脚 → outputMime / assetName → def.assetType
+ *  .txt 归 'text'，html/htm/json 归 'document'（与 repo A 口径统一）。
  */
 export function getSourceType(node?: Node, sourceHandle?: string | null): string | undefined {
   if (!node) return undefined
   const def = getNodeTypeDef(node.type)
   const d = node.data as NodeData
+  // 动态节点运行期输出类型优先；算力客户端离线、节点尚未挂载时，
+  // _runtimeOutputTypes 是动态输出引脚与连线类型推断的唯一来源。
+  const runtimeType = inferRuntimeOutputType(node, sourceHandle)
+  if (runtimeType) return runtimeType
   // Named director ports are authoritative when their values are present.
-  if (sourceHandle === 'out-video') {
-    const videoValue = d?.videoOutput || (d?.outputUrl && /\.(mp4|webm|mov|avi|mkv)(?:[?#]|$)/i.test(String(d.outputUrl)) ? d.outputUrl : undefined)
-    if (videoValue) return 'video'
+  if (sourceHandle === 'out-video' && (d?.videoOutput || d?.outputUrl)) {
+    const videoValue = d?.videoOutput || d?.outputUrl
+    if (typeof videoValue === 'object' && videoValue?.mime) return outputTypeFromMime(videoValue.mime) || 'video'
+    if (/\.(mp4|webm|mov|avi|mkv)(?:[?#]|$)/i.test(String(videoValue)) || d?.videoOutput || String(d?.outputMime || '').toLowerCase().startsWith('video/')) return 'video'
   }
   if (sourceHandle === 'out-reference') {
-    const referenceMime = String(d?.referenceMime || '').toLowerCase().split(';')[0].trim()
-    if (referenceMime.startsWith('image/')) return referenceMime === 'image/gif' ? 'gif' : 'image'
+    const referenceValue = d?.referenceOutput
+    if (typeof referenceValue === 'object' && referenceValue?.mime) return outputTypeFromMime(referenceValue.mime) || 'image'
+    const referenceMime = outputTypeFromMime(d?.referenceMime)
+    if (referenceMime) return referenceMime
     if (d?.referenceOutput || d?.referenceUrl || d?.outputReferenceUrl) return 'image'
   }
+  // 静态输出引脚声明（命名导演口有值时已由上方判定，避免遮蔽 gif 等实测 MIME）
+  if (sourceHandle && def?.outputHandleTypes?.[sourceHandle]) return def.outputHandleTypes[sourceHandle]
   // 1. 优先从 outputMime 推断
-  if (d?.outputMime) {
-    const mime = String(d.outputMime).toLowerCase().split(';')[0].trim()
-    if (mime === 'image/gif') return 'gif'
-    if (mime.startsWith('video/')) return 'video'
-    if (mime.startsWith('audio/')) return 'audio'
-    if (mime.startsWith('image/')) return 'image'
-    // text/html is a document preview, not a text prompt.
-    if (mime === 'application/pdf' || mime === 'application/x-pdf' || mime === 'text/html' || mime === 'application/json' || mime.startsWith('application/vnd.') || mime.startsWith('application/msword') || mime.includes('word') || mime.includes('spreadsheet')) return 'document'
-    if (mime.startsWith('text/')) return 'text'
-    if (mime.includes('gltf') || mime.includes('glb') || mime.includes('model') || mime.includes('obj') || mime.includes('fbx') || mime.includes('blend') || mime === 'application/octet-stream') return 'model3d'
-  }
+  const mimeType = outputTypeFromMime(d?.outputMime)
+  if (mimeType) return mimeType
   // 2. 从 assetName 后缀推断
   const name: string = d?.assetName || ''
   if (name) {
