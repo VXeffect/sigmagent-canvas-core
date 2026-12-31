@@ -35,7 +35,7 @@ const SIGNED_PARAM_RE = /([?&#])(token|refreshToken|refresh_token|twofa|code|acc
 
 const BLOB_PLACEHOLDER = '\u0000blob'
 const SIGNED_PLACEHOLDER = '$1$2=[signed]'
-/** 与 useCanvasTabs.stripCanvasResourceToken 同一资源路径规则（/api/files|results/<id>）：
+/** 与 stripCanvasResourceToken 同一资源路径规则（/api/files|results/<id>）：
  *  落库只保留资源 ID、丢掉整段签名查询串（签名带 expires + token，每次重签都变）。 */
 const API_RESOURCE_URL_RE = /^(?:[a-z][a-z0-9+.-]*:\/\/[^/?#]+)?(\/api\/(?:files|results)\/[A-Za-z0-9_-]+)(?:[?#].*)?$/i
 /** 超过此长度的字符串（典型：贴图后尚未上传的 base64 data: URL）改为全串摘要：
@@ -52,6 +52,14 @@ function fnvPair(text: string): string {
     h2 = Math.imul(h2 ^ ((code + i * 31) & 0xffff), 0x85ebca6b) >>> 0
   }
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')
+}
+
+/** 去掉短时效资源签名参数，仅保留安全资源 ID（正常保存与 beforeunload 同步落库共用）。
+ *  与 projectPersistedString 共享 API_RESOURCE_URL_RE，避免两份同规则正则漂移；
+ *  不依赖 window.location.origin，纯函数可供两仓直接消费。 */
+export function stripCanvasResourceToken(u: string): string {
+  const resource = API_RESOURCE_URL_RE.exec(u)
+  return resource ? resource[1]! : u
 }
 
 /** 字符串层投影：资源签名查询串、blob: URL 不参与比较；超长字符串做全串哈希摘要。 */
