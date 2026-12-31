@@ -76,10 +76,20 @@ export function shouldRecordNodeDataPatch(patch: Record<string, unknown>): boole
   return keys.length > 0 && keys.some(key => !RUNTIME_NODE_DATA_KEYS.has(key) && !key.startsWith('_poll'))
 }
 
-/** 节点 data 的比较签名；`_historyRestoreKey` 本身不参与比较。 */
+/** 节点 data 的比较签名；`_historyRestoreKey` 本身不参与比较，对象键按字典序稳定排序。 */
 export function nodeDataSignature(data: Record<string, unknown>): string | null {
   try {
-    return JSON.stringify(data, (key, value) => key === '_historyRestoreKey' ? undefined : value)
+    return JSON.stringify(data, (key, value) => {
+      if (key === '_historyRestoreKey') return undefined
+      // 以键序稳定化的浅拷贝替换对象；JSON.stringify 仍按原语义处理 toJSON / undefined / 循环引用。
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const record = value as Record<string, unknown>
+        const sorted: Record<string, unknown> = {}
+        for (const k of Object.keys(record).sort()) sorted[k] = record[k]
+        return sorted
+      }
+      return value
+    })
   } catch {
     return null
   }
@@ -91,6 +101,8 @@ export function nodeDataSignature(data: Record<string, unknown>): string | null 
  * 两件事：
  *   - 把当前节点上的运行时字段合并回来（克隆期已剥离），撤销不得抹掉执行产物
  *   - data 实质变化的节点打上 _historyRestoreKey，供节点内部重置本地编辑态
+ *   - data 与运行时字段均与当前一致时直接复用原 target 节点引用，避免额外外层渲染
+ *     （输入不失焦、草稿不丢；吸收 repo A Canvas.tsx 引用稳定版）
  */
 export function prepareRestoredSnapshot(
   target: CanvasSnapshot,
@@ -103,6 +115,7 @@ export function prepareRestoredSnapshot(
     nodes: target.nodes.map(node => {
       const currentNode = currentById.get(node.id)
       if (!currentNode) return node
+      const targetData = node.data as Record<string, unknown> | undefined
       const currentData = currentNode.data as Record<string, unknown> | undefined
       let runtime: Record<string, unknown> | null = null
       if (currentData) {
@@ -113,10 +126,17 @@ export function prepareRestoredSnapshot(
           }
         }
       }
-      const mergedData = runtime ? { ...(node.data as Record<string, unknown>), ...runtime } : node.data
-      const before = nodeDataSignature(currentNode.data as Record<string, unknown>)
+      const mergedData = runtime ? { ...targetData, ...runtime } : targetData
+      const before = nodeDataSignature(currentData as Record<string, unknown>)
       const after = nodeDataSignature(mergedData as Record<string, unknown>)
-      if (before !== null && before === after) return runtime ? { ...node, data: mergedData } : node
+      if (before !== null && before === after) {
+        // 运行时字段（_historyRestoreKey 除外）逐值一致时 target 节点即为稳定引用，直接复用。
+        const runtimeSame = [...RUNTIME_NODE_DATA_KEYS]
+          .filter(key => key !== '_historyRestoreKey')
+          .every(key => Object.is(targetData?.[key], currentData?.[key]))
+        if (runtimeSame) return node
+        return { ...node, data: mergedData as Record<string, unknown> }
+      }
       return { ...node, data: { ...(mergedData as Record<string, unknown>), _historyRestoreKey: restoreKey } }
     }),
   }
